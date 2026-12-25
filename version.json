@@ -1,6 +1,6 @@
 {
-  "versionCode": 1,
-  "versionName": "1.0.0",
-  "url": "https://github.com/kevinporsv/expedientes-app/releases/download/v1.0.0/expedientes.apk",
-  "notas": "Llave de firma de Expedientes (protegida con contraseña)"
+  "versionCode": 2,
+  "versionName": "1.1.0",
+  "url": "https://github.com/kevinporsv/expedientes-app/releases/download/v1.1.0/expedientes.apk",
+  "notas": "Expedientes 1.1.0: pantalla completa dentro de la app (sin barra del navegador)"
 }
