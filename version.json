@@ -2,5 +2,5 @@
   "versionCode": 7,
   "versionName": "1.4.0",
   "url": "https://github.com/kevinporsv/expedientes-app/releases/download/v1.4.0/expedientes.apk",
-  "notas": "Expedientes 1.4.0: corrige compilación"
+  "notas": "Nuevo: bloqueo con huella o PIN del teléfono."
 }
