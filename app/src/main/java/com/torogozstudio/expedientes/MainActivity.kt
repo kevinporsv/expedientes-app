@@ -129,7 +129,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun pintarBloqueo() {
         val sw = findViewById<SwitchCompat>(R.id.swBloqueo); val gr = findViewById<Button>(R.id.btnGracia); val tx = findViewById<TextView>(R.id.txtBloqueo)
-        val posible = puedeBloquear(), activo = bloqueoActivo()
+        val posible = puedeBloquear()
+        val activo = bloqueoActivo()
         sw.setOnCheckedChangeListener(null); sw.isChecked = activo; sw.isEnabled = posible
         gr.visibility = if (activo) View.VISIBLE else View.GONE
         gr.text = "Volver a pedir después de: " + when (graciaMin()) { 1 -> "1 minuto"; else -> "${graciaMin()} minutos" }
