@@ -7,4 +7,6 @@
     <color name="gris">#5A6874</color>
     <color name="linea">#E3DFD6</color>
     <color name="blanco">#FFFFFF</color>
+    <!-- Fondo de la pantalla de carga de la web (claro); en modo oscuro: values-night -->
+    <color name="papel_app">#F3F5F6</color>
 </resources>

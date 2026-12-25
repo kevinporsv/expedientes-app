@@ -1,0 +1,9 @@
+<resources>
+    <!-- Android 12+: la pantalla de bienvenida del sistema con el fondo de la carga de la web -->
+    <style name="Theme.Expedientes.Inicio" parent="Theme.Expedientes">
+        <item name="android:windowBackground">@drawable/inicio</item>
+        <item name="android:statusBarColor">@color/papel_app</item>
+        <item name="android:navigationBarColor">@color/papel_app</item>
+        <item name="android:windowSplashScreenBackground">@color/papel_app</item>
+    </style>
+</resources>

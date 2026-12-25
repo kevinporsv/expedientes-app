@@ -10,5 +10,7 @@
     <!-- Al abrir: solo el logo, sin el menú -->
     <style name="Theme.Expedientes.Inicio" parent="Theme.Expedientes">
         <item name="android:windowBackground">@drawable/inicio</item>
+        <item name="android:statusBarColor">@color/papel_app</item>
+        <item name="android:navigationBarColor">@color/papel_app</item>
     </style>
 </resources>

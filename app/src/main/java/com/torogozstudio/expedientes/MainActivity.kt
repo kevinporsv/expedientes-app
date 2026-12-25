@@ -159,6 +159,9 @@ class MainActivity : AppCompatActivity() {
         // completa como Trusted Web Activity. Si el teléfono no lo permite, se abre igual en pestaña integrada.
         val b = Uri.parse(PAGINA).buildUpon().appendQueryParameter("w", base)
         if (!ir.isNullOrBlank()) b.appendQueryParameter("ir", ir)
+        // Modo oscuro del teléfono: la web lo usa cuando su tema está en «Automático»
+        val oscuro = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        b.appendQueryParameter("osc", if (oscuro) "1" else "0")
         val uri = b.build()
         val marino = ContextCompat.getColor(this, R.color.marino)
         val colores = CustomTabColorSchemeParams.Builder()
@@ -166,9 +169,14 @@ class MainActivity : AppCompatActivity() {
             .setNavigationBarColor(marino)
             .build()
         try {
+            val oscuros = CustomTabColorSchemeParams.Builder()
+                .setToolbarColor(0xFF0A141A.toInt())
+                .setNavigationBarColor(0xFF0A141A.toInt())
+                .build()
             val pedido = TrustedWebActivityIntentBuilder(uri)
                 .setDefaultColorSchemeParams(colores)
-                .setColorScheme(CustomTabsIntent.COLOR_SCHEME_LIGHT)
+                .setColorSchemeParams(CustomTabsIntent.COLOR_SCHEME_DARK, oscuros)
+                .setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
             lanzador?.destroy()
             lanzador = TwaLauncher(this).also { it.launch(pedido, null as androidx.browser.customtabs.CustomTabsCallback?, null as com.google.androidbrowserhelper.trusted.splashscreens.SplashScreenStrategy?, Runnable { if (directo) finish() }) }
         } catch (e: Exception) {
@@ -181,6 +189,7 @@ class MainActivity : AppCompatActivity() {
     private fun abrirPestana(uri: Uri, colores: CustomTabColorSchemeParams) {
         val pestana = CustomTabsIntent.Builder()
             .setDefaultColorSchemeParams(colores)
+            .setColorScheme(CustomTabsIntent.COLOR_SCHEME_SYSTEM)
             .setShowTitle(true)
             .setUrlBarHidingEnabled(true)
             .setShareState(CustomTabsIntent.SHARE_STATE_OFF)

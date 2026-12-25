@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lo único que se ve un instante al abrir: fondo azul y el logo al centro -->
+<!-- Al abrir: el mismo fondo de la pantalla de carga de la web, para que se vea una sola pantalla de carga -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/marino" />
-    <item android:drawable="@drawable/ic_frente" android:gravity="center" android:width="144dp" android:height="144dp" />
+    <item android:drawable="@color/papel_app" />
 </layer-list>
