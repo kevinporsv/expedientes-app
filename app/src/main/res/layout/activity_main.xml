@@ -128,6 +128,23 @@
                     android:background="@drawable/boton_borde"
                     android:text="Vacaciones" android:textAllCaps="false" android:textColor="@color/marino" android:textSize="15sp" />
             </LinearLayout>
+            <View android:layout_width="match_parent" android:layout_height="1dp"
+                android:layout_marginTop="14dp" android:background="@color/linea" />
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/swBloqueo"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="48dp" android:layout_marginTop="6dp"
+                android:text="Bloquear con huella o PIN"
+                android:textColor="@color/tinta" android:textSize="15sp" />
+            <Button
+                android:id="@+id/btnGracia"
+                android:layout_width="match_parent" android:layout_height="44dp"
+                android:background="@drawable/boton_borde" android:textAllCaps="false"
+                android:textColor="@color/marino" android:textSize="14sp" />
+            <TextView
+                android:id="@+id/txtBloqueo"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:textColor="@color/gris" android:textSize="13sp" />
             <TextView
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"

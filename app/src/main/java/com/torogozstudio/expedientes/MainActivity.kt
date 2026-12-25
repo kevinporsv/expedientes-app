@@ -16,6 +16,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.SwitchCompat
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
+import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+import androidx.biometric.BiometricPrompt
+import android.view.Gravity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
@@ -54,11 +60,93 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val ir = intent?.getStringExtra("ir")
-        directo = savedInstanceState == null && urlWeb().isNotEmpty() && ir != "menu" && !hayActualizacionGuardada()
         revisarActualizacion()
-        if (directo) { abrirWeb(ir); return }
-        cargarMenu()
+        if (savedInstanceState != null) { cargarMenu(); return }
+        entrar(intent)
+    }
+
+    /** Decide qué hacer al abrir: pide huella o PIN si hace falta y luego abre la web (o el menú). */
+    private fun entrar(it: Intent?) {
+        val desdeWeb = it?.data?.scheme == "expedientes"
+        val ir = it?.getStringExtra("ir") ?: it?.data?.getQueryParameter("ir")?.takeIf { x -> x.isNotBlank() }
+        val seguir = {
+            directo = urlWeb().isNotEmpty() && ir != "menu" && (desdeWeb || !hayActualizacionGuardada())
+            if (directo) abrirWeb(ir) else if (!::cajaMenu.isInitialized || !cajaMenu.isAttachedToWindow) cargarMenu() else mostrarEnlace(urlWeb().isEmpty())
+        }
+        // La página pidió desbloquear (volvió después de un rato): siempre se pide. Al abrir desde el ícono, solo si pasó el tiempo elegido.
+        if (bloqueoActivo() && (desdeWeb || System.currentTimeMillis() - prefs.getLong("ultimo", 0) > graciaMin() * 60_000L)) {
+            pedirDesbloqueo(onOk = seguir, onNo = { if (desdeWeb) finish() else mostrarBloqueada(seguir) })
+        } else seguir()
+    }
+
+    /* ---------------- bloqueo con huella o PIN ---------------- */
+
+    private val autenticadores = BIOMETRIC_WEAK or DEVICE_CREDENTIAL
+    private fun puedeBloquear() = BiometricManager.from(this).canAuthenticate(autenticadores) == BiometricManager.BIOMETRIC_SUCCESS
+    /** Activo por defecto si el teléfono tiene bloqueo de pantalla (huella, rostro, PIN, patrón o contraseña). */
+    private fun bloqueoActivo() = prefs.getBoolean("bloqueo", true) && puedeBloquear()
+    private fun graciaMin() = prefs.getInt("gracia", 1)
+
+    private fun pedirDesbloqueo(titulo: String = "Desbloquear Expedientes", onOk: () -> Unit, onNo: () -> Unit) {
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                prefs.edit().putLong("ultimo", System.currentTimeMillis()).apply(); onOk()
+            }
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) { onNo() }
+        })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(titulo)
+            .setSubtitle("Use su huella, rostro o el PIN del teléfono")
+            .setAllowedAuthenticators(autenticadores)
+            .build()
+        try { prompt.authenticate(info) } catch (e: Exception) { onOk() }
+    }
+
+    /** Pantalla de «bloqueada» cuando cancelan la huella: un botón para volver a intentar. */
+    private fun mostrarBloqueada(seguir: () -> Unit) {
+        setTheme(R.style.Theme_Expedientes)
+        val d = resources.displayMetrics.density
+        val caja = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.marino))
+            setPadding((32 * d).toInt(), 0, (32 * d).toInt(), 0)
+        }
+        caja.addView(TextView(this).apply { text = "🔒"; textSize = 44f; gravity = Gravity.CENTER })
+        caja.addView(TextView(this).apply {
+            text = "Expedientes está bloqueado"; textSize = 20f; gravity = Gravity.CENTER
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.blanco)); setPadding(0, (12 * d).toInt(), 0, (24 * d).toInt())
+        })
+        caja.addView(Button(this).apply {
+            text = "Desbloquear"; isAllCaps = false; textSize = 16f
+            setTextColor(ContextCompat.getColor(this@MainActivity, R.color.marino))
+            background = ContextCompat.getDrawable(this@MainActivity, R.drawable.boton_borde)
+            setBackgroundColor(ContextCompat.getColor(this@MainActivity, R.color.blanco))
+            minHeight = (52 * d).toInt()
+            setOnClickListener { pedirDesbloqueo(onOk = seguir, onNo = {}) }
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (52 * d).toInt()))
+        setContentView(caja)
+    }
+
+    private fun pintarBloqueo() {
+        val sw = findViewById<SwitchCompat>(R.id.swBloqueo); val gr = findViewById<Button>(R.id.btnGracia); val tx = findViewById<TextView>(R.id.txtBloqueo)
+        val posible = puedeBloquear(), activo = bloqueoActivo()
+        sw.setOnCheckedChangeListener(null); sw.isChecked = activo; sw.isEnabled = posible
+        gr.visibility = if (activo) View.VISIBLE else View.GONE
+        gr.text = "Volver a pedir después de: " + when (graciaMin()) { 1 -> "1 minuto"; else -> "${graciaMin()} minutos" }
+        tx.text = when {
+            !posible -> "Para usarlo, configure un bloqueo de pantalla en el teléfono (huella, PIN, patrón o contraseña)."
+            activo -> "Se pide al abrir la app y al volver a ella si estuvo cerrada o en segundo plano más tiempo del elegido."
+            else -> "Sin bloqueo: cualquiera que tenga el teléfono desbloqueado puede abrir Expedientes."
+        }
+        sw.setOnCheckedChangeListener { _, on ->
+            if (on) { prefs.edit().putBoolean("bloqueo", true).apply(); pintarBloqueo() }
+            // Para quitarlo, primero se confirma que es el dueño del teléfono
+            else pedirDesbloqueo("Quitar el bloqueo", onOk = { prefs.edit().putBoolean("bloqueo", false).apply(); pintarBloqueo() }, onNo = { pintarBloqueo() })
+        }
+        gr.setOnClickListener {
+            val sig = when (graciaMin()) { 1 -> 5; 5 -> 15; else -> 1 }
+            prefs.edit().putInt("gracia", sig).apply(); pintarBloqueo()
+        }
     }
 
     private fun cargarMenu() {
@@ -86,6 +174,7 @@ class MainActivity : AppCompatActivity() {
             mostrarEnlace(true)
         }
         btnActualizar.setOnClickListener { descargarActualizacion() }
+        pintarBloqueo()
 
         mostrarEnlace(urlWeb().isEmpty())
         mostrarActualizacionGuardada()
@@ -94,6 +183,7 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.data?.scheme == "expedientes") { entrar(intent); return }
         val ir = intent.getStringExtra("ir")
         if (ir == "menu") { if (!::cajaMenu.isInitialized) cargarMenu(); return }
         if (ir != null && urlWeb().isNotEmpty()) abrirWeb(ir)
@@ -162,6 +252,8 @@ class MainActivity : AppCompatActivity() {
         // Modo oscuro del teléfono: la web lo usa cuando su tema está en «Automático»
         val oscuro = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         b.appendQueryParameter("osc", if (oscuro) "1" else "0")
+        // Bloqueo: la página tapa la web al volver después del tiempo elegido y pide desbloquear con la app
+        if (bloqueoActivo()) { b.appendQueryParameter("lk", "1"); b.appendQueryParameter("lkm", graciaMin().toString()) }
         val uri = b.build()
         // Barra de estado y de navegación del mismo color que el fondo de la web (claro u oscuro)
         val colores = CustomTabColorSchemeParams.Builder()
