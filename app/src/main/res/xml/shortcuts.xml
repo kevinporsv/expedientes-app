@@ -33,4 +33,12 @@
             <extra android:name="ir" android:value="vac" />
         </intent>
     </shortcut>
+    <shortcut android:shortcutId="menu" android:enabled="true" android:icon="@drawable/sc_menu"
+        android:shortcutShortLabel="@string/sc_menu" android:shortcutLongLabel="@string/sc_menu_l">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="com.torogozstudio.expedientes"
+            android:targetClass="com.torogozstudio.expedientes.MainActivity">
+            <extra android:name="ir" android:value="menu" />
+        </intent>
+    </shortcut>
 </shortcuts>

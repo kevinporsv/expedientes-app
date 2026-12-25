@@ -9,4 +9,6 @@
     <string name="sc_nuevo_l">Agregar un empleado nuevo</string>
     <string name="sc_vac">Vacaciones</string>
     <string name="sc_vac_l">Ver vacaciones</string>
+    <string name="sc_menu">Opciones</string>
+    <string name="sc_menu_l">Opciones de la app</string>
 </resources>

@@ -7,4 +7,8 @@
         <item name="android:navigationBarColor">@color/marino</item>
         <item name="android:windowBackground">@color/marino</item>
     </style>
+    <!-- Al abrir: solo el logo, sin el menú -->
+    <style name="Theme.Expedientes.Inicio" parent="Theme.Expedientes">
+        <item name="android:windowBackground">@drawable/inicio</item>
+    </style>
 </resources>

@@ -49,8 +49,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var txtActualizar: TextView
     private lateinit var btnActualizar: Button
 
+    /** true: la app abre la web directo (solo se ve el logo un instante) y se cierra detrás de ella. */
+    private var directo = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val ir = intent?.getStringExtra("ir")
+        directo = savedInstanceState == null && urlWeb().isNotEmpty() && ir != "menu" && !hayActualizacionGuardada()
+        revisarActualizacion()
+        if (directo) { abrirWeb(ir); return }
+        cargarMenu()
+    }
+
+    private fun cargarMenu() {
+        setTheme(R.style.Theme_Expedientes)
         setContentView(R.layout.activity_main)
 
         cajaEnlace = findViewById(R.id.cajaEnlace)
@@ -76,15 +88,14 @@ class MainActivity : AppCompatActivity() {
         btnActualizar.setOnClickListener { descargarActualizacion() }
 
         mostrarEnlace(urlWeb().isEmpty())
-        // Al abrir la app (o desde un acceso rápido) se va directo a la web
-        if (savedInstanceState == null && urlWeb().isNotEmpty()) abrirWeb(intent?.getStringExtra("ir"))
-        revisarActualizacion()
+        mostrarActualizacionGuardada()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         val ir = intent.getStringExtra("ir")
+        if (ir == "menu") { if (!::cajaMenu.isInitialized) cargarMenu(); return }
         if (ir != null && urlWeb().isNotEmpty()) abrirWeb(ir)
     }
 
@@ -159,9 +170,10 @@ class MainActivity : AppCompatActivity() {
                 .setDefaultColorSchemeParams(colores)
                 .setColorScheme(CustomTabsIntent.COLOR_SCHEME_LIGHT)
             lanzador?.destroy()
-            lanzador = TwaLauncher(this).also { it.launch(pedido, null as androidx.browser.customtabs.CustomTabsCallback?, null as com.google.androidbrowserhelper.trusted.splashscreens.SplashScreenStrategy?, null as Runnable?) }
+            lanzador = TwaLauncher(this).also { it.launch(pedido, null as androidx.browser.customtabs.CustomTabsCallback?, null as com.google.androidbrowserhelper.trusted.splashscreens.SplashScreenStrategy?, Runnable { if (directo) finish() }) }
         } catch (e: Exception) {
             abrirPestana(uri, colores)
+            if (directo) finish()
         }
     }
 
@@ -192,26 +204,36 @@ class MainActivity : AppCompatActivity() {
 
     /* ---------------- actualizaciones ---------------- */
 
+    /** Busca versión nueva en segundo plano y la guarda: se avisa en el menú (o al abrir la app la próxima vez). */
     private fun revisarActualizacion() {
         hilo.execute {
             try {
                 val c = URL("https://raw.githubusercontent.com/${BuildConfig.REPO}/main/version.json").openConnection() as HttpURLConnection
                 c.connectTimeout = 8000; c.readTimeout = 8000
                 c.setRequestProperty("Cache-Control", "no-cache")
-                val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-                val codigo = j.optInt("versionCode", 0)
-                val url = j.optString("url", "")
-                if (codigo > BuildConfig.VERSION_CODE && url.startsWith("https://")) {
-                    val nombre = j.optString("versionName", "")
-                    val notas = j.optString("notas", "")
-                    runOnUiThread {
-                        urlActualizacion = url
-                        txtActualizar.text = "Hay una versión nueva de la app ($nombre)." + if (notas.isNotBlank()) "\n$notas" else ""
-                        cajaActualizar.visibility = View.VISIBLE
-                    }
-                }
+                val txt = c.inputStream.bufferedReader().use { it.readText() }
+                val j = JSONObject(txt)
+                if (j.optInt("versionCode", 0) > BuildConfig.VERSION_CODE && j.optString("url", "").startsWith("https://")) {
+                    prefs.edit().putString("nueva", txt).apply()
+                    runOnUiThread { if (::cajaActualizar.isInitialized) mostrarActualizacionGuardada() }
+                } else prefs.edit().remove("nueva").apply()
             } catch (e: Exception) { /* sin internet o sin versión publicada: no pasa nada */ }
         }
+    }
+
+    private fun actualizacionGuardada(): JSONObject? = try {
+        prefs.getString("nueva", null)?.let { JSONObject(it) }
+            ?.takeIf { it.optInt("versionCode", 0) > BuildConfig.VERSION_CODE && it.optString("url", "").startsWith("https://") }
+    } catch (e: Exception) { null }
+
+    private fun hayActualizacionGuardada() = actualizacionGuardada() != null
+
+    private fun mostrarActualizacionGuardada() {
+        val j = actualizacionGuardada() ?: return
+        urlActualizacion = j.optString("url", "")
+        val notas = j.optString("notas", "")
+        txtActualizar.text = "Hay una versión nueva de la app (${j.optString("versionName", "")})." + if (notas.isNotBlank()) "\n$notas" else ""
+        cajaActualizar.visibility = View.VISIBLE
     }
 
     private fun archivoActualizacion() = File(cacheDir, "actualizacion.apk")
