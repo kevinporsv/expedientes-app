@@ -11,8 +11,8 @@ android {
         applicationId = "com.torogozstudio.expedientes"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 6
+        versionName = "1.3.1"
         // Enlace de la web (termina en /exec). En GitHub viene de la variable WEB_URL; si está vacío, la app lo pide la primera vez.
         buildConfigField("String", "WEB_URL", "\"" + (System.getenv("WEB_URL") ?: "").trim() + "\"")
         buildConfigField("String", "REPO", "\"" + (System.getenv("GITHUB_REPOSITORY") ?: "kevinporsv/expedientes-app") + "\"")
