@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Expedientes" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/marino</item>
+        <item name="colorPrimaryDark">@color/marino_os</item>
+        <item name="colorAccent">@color/rojo</item>
+        <item name="android:statusBarColor">@color/marino</item>
+        <item name="android:navigationBarColor">@color/marino</item>
+        <item name="android:windowBackground">@color/marino</item>
+    </style>
+</resources>

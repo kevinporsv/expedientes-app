@@ -1,0 +1,10 @@
+<resources>
+    <color name="marino">#1D4153</color>
+    <color name="marino_os">#16323F</color>
+    <color name="rojo">#DC263F</color>
+    <color name="papel">#F3F1EC</color>
+    <color name="tinta">#16232B</color>
+    <color name="gris">#5A6874</color>
+    <color name="linea">#E3DFD6</color>
+    <color name="blanco">#FFFFFF</color>
+</resources>

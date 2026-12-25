@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accesos rápidos: mantener presionado el ícono de la app -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="hoy" android:enabled="true" android:icon="@drawable/sc_hoy"
+        android:shortcutShortLabel="@string/sc_hoy" android:shortcutLongLabel="@string/sc_hoy_l">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="com.torogozstudio.expedientes"
+            android:targetClass="com.torogozstudio.expedientes.MainActivity">
+            <extra android:name="ir" android:value="hoy" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="buscar" android:enabled="true" android:icon="@drawable/sc_buscar"
+        android:shortcutShortLabel="@string/sc_buscar" android:shortcutLongLabel="@string/sc_buscar_l">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="com.torogozstudio.expedientes"
+            android:targetClass="com.torogozstudio.expedientes.MainActivity">
+            <extra android:name="ir" android:value="buscar" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="nuevo" android:enabled="true" android:icon="@drawable/sc_nuevo"
+        android:shortcutShortLabel="@string/sc_nuevo" android:shortcutLongLabel="@string/sc_nuevo_l">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="com.torogozstudio.expedientes"
+            android:targetClass="com.torogozstudio.expedientes.MainActivity">
+            <extra android:name="ir" android:value="nuevo" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="vac" android:enabled="true" android:icon="@drawable/sc_vac"
+        android:shortcutShortLabel="@string/sc_vac" android:shortcutLongLabel="@string/sc_vac_l">
+        <intent android:action="android.intent.action.VIEW"
+            android:targetPackage="com.torogozstudio.expedientes"
+            android:targetClass="com.torogozstudio.expedientes.MainActivity">
+            <extra android:name="ir" android:value="vac" />
+        </intent>
+    </shortcut>
+</shortcuts>

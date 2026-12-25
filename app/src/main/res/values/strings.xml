@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Expedientes RGIS</string>
+    <string name="sc_hoy">Hoy</string>
+    <string name="sc_hoy_l">Ver lo de hoy</string>
+    <string name="sc_buscar">Buscar</string>
+    <string name="sc_buscar_l">Buscar a una persona</string>
+    <string name="sc_nuevo">Nuevo empleado</string>
+    <string name="sc_nuevo_l">Agregar un empleado nuevo</string>
+    <string name="sc_vac">Vacaciones</string>
+    <string name="sc_vac_l">Ver vacaciones</string>
+</resources>

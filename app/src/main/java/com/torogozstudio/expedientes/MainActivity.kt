@@ -1,0 +1,261 @@
+package com.torogozstudio.expedientes
+
+import android.app.PendingIntent
+import android.content.ActivityNotFoundException
+import android.content.ClipboardManager
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsClient
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+
+/**
+ * Expedientes RGIS: abre la web de Apps Script en una pestaña de Chrome integrada (ahí funciona el inicio de sesión
+ * con Google, que dentro de un WebView está bloqueado). La pantalla propia solo tiene accesos y las actualizaciones.
+ */
+class MainActivity : AppCompatActivity() {
+
+    private val prefs by lazy { getSharedPreferences("config", MODE_PRIVATE) }
+    private val hilo = Executors.newSingleThreadExecutor()
+    private var apkPendiente: File? = null
+    private var urlActualizacion = ""
+
+    private lateinit var cajaEnlace: LinearLayout
+    private lateinit var cajaMenu: LinearLayout
+    private lateinit var cajaActualizar: LinearLayout
+    private lateinit var campoEnlace: EditText
+    private lateinit var txtErrorEnlace: TextView
+    private lateinit var txtActualizar: TextView
+    private lateinit var btnActualizar: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        cajaEnlace = findViewById(R.id.cajaEnlace)
+        cajaMenu = findViewById(R.id.cajaMenu)
+        cajaActualizar = findViewById(R.id.cajaActualizar)
+        campoEnlace = findViewById(R.id.campoEnlace)
+        txtErrorEnlace = findViewById(R.id.txtErrorEnlace)
+        txtActualizar = findViewById(R.id.txtActualizar)
+        btnActualizar = findViewById(R.id.btnActualizar)
+
+        findViewById<TextView>(R.id.txtVersion).text = "Versión ${BuildConfig.VERSION_NAME}"
+        findViewById<Button>(R.id.btnAbrir).setOnClickListener { abrirWeb(null) }
+        findViewById<Button>(R.id.btnHoy).setOnClickListener { abrirWeb("hoy") }
+        findViewById<Button>(R.id.btnBuscar).setOnClickListener { abrirWeb("buscar") }
+        findViewById<Button>(R.id.btnNuevo).setOnClickListener { abrirWeb("nuevo") }
+        findViewById<Button>(R.id.btnVac).setOnClickListener { abrirWeb("vac") }
+        findViewById<Button>(R.id.btnGuardar).setOnClickListener { guardarEnlace() }
+        findViewById<Button>(R.id.btnPegar).setOnClickListener { pegar() }
+        findViewById<TextView>(R.id.btnCambiarEnlace).setOnClickListener {
+            campoEnlace.setText(prefs.getString("url", "") ?: "")
+            mostrarEnlace(true)
+        }
+        btnActualizar.setOnClickListener { descargarActualizacion() }
+
+        mostrarEnlace(urlWeb().isEmpty())
+        // Al abrir la app (o desde un acceso rápido) se va directo a la web
+        if (savedInstanceState == null && urlWeb().isNotEmpty()) abrirWeb(intent?.getStringExtra("ir"))
+        revisarActualizacion()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val ir = intent.getStringExtra("ir")
+        if (ir != null && urlWeb().isNotEmpty()) abrirWeb(ir)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Volvió de dar permiso para instalar apps: sigue con la actualización
+        apkPendiente?.let { if (packageManager.canRequestPackageInstalls()) { apkPendiente = null; instalarApk(it) } }
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        hilo.shutdown()
+    }
+
+    /* ---------------- enlace de la web ---------------- */
+
+    private fun urlWeb(): String {
+        val guardada = prefs.getString("url", "")?.trim().orEmpty()
+        return if (guardada.isNotEmpty()) guardada else BuildConfig.WEB_URL.trim()
+    }
+
+    private fun mostrarEnlace(si: Boolean) {
+        cajaEnlace.visibility = if (si) View.VISIBLE else View.GONE
+        cajaMenu.visibility = if (si) View.GONE else View.VISIBLE
+        txtErrorEnlace.visibility = View.GONE
+    }
+
+    /** Deja solo .../exec (quita parámetros y espacios). Devuelve "" si no es un enlace de Apps Script válido. */
+    private fun limpiarEnlace(texto: String): String {
+        val t = texto.trim().substringBefore('?').substringBefore('#').trimEnd('/')
+        val ok = Regex("^https://script\\.google\\.com/(a/macros/[^/]+|macros)/s/[A-Za-z0-9_-]{20,}/exec$")
+        return if (ok.matches(t)) t else ""
+    }
+
+    private fun guardarEnlace() {
+        val u = limpiarEnlace(campoEnlace.text.toString())
+        if (u.isEmpty()) {
+            txtErrorEnlace.text = "Ese enlace no sirve. Debe empezar con https://script.google.com y terminar en /exec (no /dev)."
+            txtErrorEnlace.visibility = View.VISIBLE
+            return
+        }
+        prefs.edit().putString("url", u).apply()
+        mostrarEnlace(false)
+        abrirWeb(null)
+    }
+
+    private fun pegar() {
+        val cm = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
+        val txt = cm?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        if (txt.isBlank()) Toast.makeText(this, "No hay nada copiado", Toast.LENGTH_SHORT).show()
+        else campoEnlace.setText(txt.trim())
+    }
+
+    /* ---------------- abrir la web ---------------- */
+
+    private fun abrirWeb(ir: String?) {
+        val base = urlWeb()
+        if (base.isEmpty()) { mostrarEnlace(true); return }
+        val b = Uri.parse(base).buildUpon()
+        if (!ir.isNullOrBlank()) b.appendQueryParameter("ir", ir)
+        val uri = b.build()
+
+        val marino = ContextCompat.getColor(this, R.color.marino)
+        val colores = CustomTabColorSchemeParams.Builder()
+            .setToolbarColor(marino)
+            .setNavigationBarColor(marino)
+            .build()
+        val pestana = CustomTabsIntent.Builder()
+            .setDefaultColorSchemeParams(colores)
+            .setColorScheme(CustomTabsIntent.COLOR_SCHEME_LIGHT)
+            .setShowTitle(true)
+            .setUrlBarHidingEnabled(true)
+            .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
+            .setStartAnimations(this, android.R.anim.fade_in, android.R.anim.fade_out)
+            .setExitAnimations(this, android.R.anim.fade_in, android.R.anim.fade_out)
+            .build()
+        try {
+            // Navegador que sabe abrir pestañas integradas (Chrome, Edge, Samsung…); si no hay, el navegador normal
+            val paquete = CustomTabsClient.getPackageName(this, null)
+            if (paquete != null) {
+                pestana.intent.setPackage(paquete)
+                pestana.launchUrl(this, uri)
+            } else {
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            }
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, "Instale Google Chrome para abrir Expedientes", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /* ---------------- actualizaciones ---------------- */
+
+    private fun revisarActualizacion() {
+        hilo.execute {
+            try {
+                val c = URL("https://raw.githubusercontent.com/${BuildConfig.REPO}/main/version.json").openConnection() as HttpURLConnection
+                c.connectTimeout = 8000; c.readTimeout = 8000
+                c.setRequestProperty("Cache-Control", "no-cache")
+                val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+                val codigo = j.optInt("versionCode", 0)
+                val url = j.optString("url", "")
+                if (codigo > BuildConfig.VERSION_CODE && url.startsWith("https://")) {
+                    val nombre = j.optString("versionName", "")
+                    val notas = j.optString("notas", "")
+                    runOnUiThread {
+                        urlActualizacion = url
+                        txtActualizar.text = "Hay una versión nueva de la app ($nombre)." + if (notas.isNotBlank()) "\n$notas" else ""
+                        cajaActualizar.visibility = View.VISIBLE
+                    }
+                }
+            } catch (e: Exception) { /* sin internet o sin versión publicada: no pasa nada */ }
+        }
+    }
+
+    private fun archivoActualizacion() = File(cacheDir, "actualizacion.apk")
+
+    private fun descargarActualizacion() {
+        if (urlActualizacion.isEmpty()) return
+        btnActualizar.isEnabled = false
+        btnActualizar.text = "Descargando…"
+        val url = urlActualizacion
+        hilo.execute {
+            try {
+                val tmp = File(cacheDir, "actualizacion.tmp")
+                val c = URL(url).openConnection() as HttpURLConnection
+                c.instanceFollowRedirects = true
+                c.connectTimeout = 15000; c.readTimeout = 60000
+                c.inputStream.use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+                val f = archivoActualizacion()
+                if (!tmp.renameTo(f)) { tmp.copyTo(f, true); tmp.delete() }
+                runOnUiThread { btnActualizar.text = "Instalando…"; instalarApk(f) }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    btnActualizar.isEnabled = true
+                    btnActualizar.text = "Actualizar"
+                    Toast.makeText(this, "No se pudo descargar: ${e.message ?: "sin conexión"}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    /** Instala con PackageInstaller. En Android 12+, después de la primera vez, se actualiza sin preguntar. */
+    private fun instalarApk(f: File) {
+        if (!packageManager.canRequestPackageInstalls()) {
+            apkPendiente = f
+            Toast.makeText(this, "Permita instalar apps de esta fuente y vuelva atrás", Toast.LENGTH_LONG).show()
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        try {
+            val pi = packageManager.packageInstaller
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            params.setAppPackageName(packageName)
+            if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            val id = pi.createSession(params)
+            pi.openSession(id).use { sesion ->
+                f.inputStream().use { entrada ->
+                    sesion.openWrite("expedientes.apk", 0, f.length()).use { salida ->
+                        entrada.copyTo(salida)
+                        sesion.fsync(salida)
+                    }
+                }
+                val flags = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                            else PendingIntent.FLAG_UPDATE_CURRENT
+                val aviso = PendingIntent.getBroadcast(this, id, Intent(this, Instalacion::class.java), flags)
+                sesion.commit(aviso.intentSender)
+            }
+        } catch (e: Exception) {
+            // Si PackageInstaller falla, se usa el instalador de siempre
+            val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
+            startActivity(
+                Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }
+    }
+}

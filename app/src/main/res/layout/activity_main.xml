@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/marino" android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="24dp">
+
+        <ImageView
+            android:layout_width="72dp" android:layout_height="72dp"
+            android:layout_marginTop="24dp"
+            android:importantForAccessibility="no"
+            android:src="@mipmap/ic_launcher" />
+
+        <TextView
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/app_name" android:textColor="@color/blanco"
+            android:textSize="26sp" android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="RGIS El Salvador · Distrito 647" android:textColor="#B9C8D0"
+            android:textSize="14sp" />
+
+        <!-- Aviso de versión nueva -->
+        <LinearLayout
+            android:id="@+id/cajaActualizar"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:background="@drawable/aviso"
+            android:orientation="vertical" android:padding="16dp" android:visibility="gone">
+            <TextView
+                android:id="@+id/txtActualizar"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textColor="@color/tinta" android:textSize="15sp" />
+            <Button
+                android:id="@+id/btnActualizar"
+                android:layout_width="match_parent" android:layout_height="48dp"
+                android:layout_marginTop="12dp" android:background="@drawable/boton_principal"
+                android:text="Actualizar" android:textAllCaps="false" android:textColor="@color/blanco"
+                android:textSize="15sp" android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Primera vez: pegar el enlace de la web -->
+        <LinearLayout
+            android:id="@+id/cajaEnlace"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:background="@drawable/tarjeta"
+            android:orientation="vertical" android:padding="16dp" android:visibility="gone">
+            <TextView
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="Enlace de la web" android:textColor="@color/tinta"
+                android:textSize="17sp" android:textStyle="bold" />
+            <TextView
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Pegue el enlace de Expedientes RGIS SV (empieza con https://script.google.com y termina en /exec). Se pide una sola vez."
+                android:textColor="@color/gris" android:textSize="14sp" />
+            <EditText
+                android:id="@+id/campoEnlace"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:background="@drawable/campo"
+                android:hint="https://script.google.com/macros/s/…/exec"
+                android:importantForAutofill="no" android:inputType="textUri"
+                android:minHeight="48dp" android:textColor="@color/tinta" android:textSize="14sp" />
+            <TextView
+                android:id="@+id/txtErrorEnlace"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:textColor="@color/rojo"
+                android:textSize="13sp" android:visibility="gone" />
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp" android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnPegar"
+                    android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                    android:layout_marginEnd="8dp" android:background="@drawable/boton_borde"
+                    android:text="Pegar" android:textAllCaps="false" android:textColor="@color/marino"
+                    android:textSize="15sp" />
+                <Button
+                    android:id="@+id/btnGuardar"
+                    android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                    android:background="@drawable/boton_principal"
+                    android:text="Guardar" android:textAllCaps="false" android:textColor="@color/blanco"
+                    android:textSize="15sp" android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Menú -->
+        <LinearLayout
+            android:id="@+id/cajaMenu"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:background="@drawable/tarjeta"
+            android:orientation="vertical" android:padding="16dp">
+            <Button
+                android:id="@+id/btnAbrir"
+                android:layout_width="match_parent" android:layout_height="52dp"
+                android:background="@drawable/boton_principal"
+                android:text="Abrir Expedientes" android:textAllCaps="false"
+                android:textColor="@color/blanco" android:textSize="16sp" android:textStyle="bold" />
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnHoy"
+                    android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                    android:layout_marginEnd="8dp" android:background="@drawable/boton_borde"
+                    android:text="Hoy" android:textAllCaps="false" android:textColor="@color/marino" android:textSize="15sp" />
+                <Button
+                    android:id="@+id/btnBuscar"
+                    android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                    android:background="@drawable/boton_borde"
+                    android:text="Buscar" android:textAllCaps="false" android:textColor="@color/marino" android:textSize="15sp" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" android:orientation="horizontal">
+                <Button
+                    android:id="@+id/btnNuevo"
+                    android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                    android:layout_marginEnd="8dp" android:background="@drawable/boton_borde"
+                    android:text="Nuevo empleado" android:textAllCaps="false" android:textColor="@color/marino" android:textSize="15sp" />
+                <Button
+                    android:id="@+id/btnVac"
+                    android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1"
+                    android:background="@drawable/boton_borde"
+                    android:text="Vacaciones" android:textAllCaps="false" android:textColor="@color/marino" android:textSize="15sp" />
+            </LinearLayout>
+            <TextView
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Consejo: mantenga presionado el ícono de la app para ir directo a Hoy, Buscar, Nuevo empleado o Vacaciones."
+                android:textColor="@color/gris" android:textSize="13sp" />
+        </LinearLayout>
+
+        <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/btnCambiarEnlace"
+            android:layout_width="wrap_content" android:layout_height="48dp"
+            android:layout_marginTop="16dp" android:gravity="center_vertical"
+            android:text="Cambiar enlace de la web" android:textColor="#B9C8D0"
+            android:textSize="14sp" android:background="?android:attr/selectableItemBackground" />
+
+        <TextView
+            android:id="@+id/txtVersion"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#8FA4AE" android:textSize="12sp" />
+    </LinearLayout>
+</ScrollView>
