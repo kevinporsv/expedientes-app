@@ -26,6 +26,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Expedientes">
 
+        <!-- Une la app con su página (kevinporsv.github.io): así se abre a pantalla completa, sin barra -->
+        <meta-data
+            android:name="asset_statements"
+            android:resource="@string/asset_statements" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -85,6 +85,12 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk expedientes.apk
           ls -lh expedientes.apk
 
+      - name: Huella de la llave (para assetlinks.json de la página)
+        if: steps.v.outputs.existe != '1'
+        run: |
+          keytool -list -v -keystore firma/expedientes.p12 -storetype PKCS12 -storepass "$KS_PASS" -alias expedientes | grep -oP 'SHA256:\s*\K[0-9A-F:]+' | head -1 > firma/huella-sha256.txt
+          cat firma/huella-sha256.txt
+
       - name: Publicar release y version.json
         if: steps.v.outputs.existe != '1'
         run: |
@@ -101,7 +107,7 @@ jobs:
           PY
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add version.json
+          git add version.json firma/huella-sha256.txt
           git commit -m "version.json $NAME"
           git pull --rebase
           git push

@@ -19,6 +19,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsClient
 import androidx.browser.customtabs.CustomTabsIntent
+import androidx.browser.trusted.TrustedWebActivityIntentBuilder
+import com.google.androidbrowserhelper.trusted.TwaLauncher
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import org.json.JSONObject
@@ -37,6 +39,7 @@ class MainActivity : AppCompatActivity() {
     private val hilo = Executors.newSingleThreadExecutor()
     private var apkPendiente: File? = null
     private var urlActualizacion = ""
+    private var lanzador: TwaLauncher? = null
 
     private lateinit var cajaEnlace: LinearLayout
     private lateinit var cajaMenu: LinearLayout
@@ -93,6 +96,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        lanzador?.destroy()
         hilo.shutdown()
     }
 
@@ -140,26 +144,36 @@ class MainActivity : AppCompatActivity() {
     private fun abrirWeb(ir: String?) {
         val base = urlWeb()
         if (base.isEmpty()) { mostrarEnlace(true); return }
-        val b = Uri.parse(base).buildUpon()
+        // La web se muestra dentro de la página de la app (kevinporsv.github.io/expedientes), que va a pantalla
+        // completa como Trusted Web Activity. Si el teléfono no lo permite, se abre igual en pestaña integrada.
+        val b = Uri.parse(PAGINA).buildUpon().appendQueryParameter("w", base)
         if (!ir.isNullOrBlank()) b.appendQueryParameter("ir", ir)
         val uri = b.build()
-
         val marino = ContextCompat.getColor(this, R.color.marino)
         val colores = CustomTabColorSchemeParams.Builder()
             .setToolbarColor(marino)
             .setNavigationBarColor(marino)
             .build()
+        try {
+            val pedido = TrustedWebActivityIntentBuilder(uri)
+                .setDefaultColorSchemeParams(colores)
+                .setColorScheme(CustomTabsIntent.COLOR_SCHEME_LIGHT)
+            lanzador?.destroy()
+            lanzador = TwaLauncher(this).also { it.launch(pedido, null as androidx.browser.customtabs.CustomTabsCallback?, null as com.google.androidbrowserhelper.trusted.splashscreens.SplashScreenStrategy?, null as Runnable?) }
+        } catch (e: Exception) {
+            abrirPestana(uri, colores)
+        }
+    }
+
+    /** Respaldo: pestaña integrada de Chrome (con barra) o el navegador. */
+    private fun abrirPestana(uri: Uri, colores: CustomTabColorSchemeParams) {
         val pestana = CustomTabsIntent.Builder()
             .setDefaultColorSchemeParams(colores)
-            .setColorScheme(CustomTabsIntent.COLOR_SCHEME_LIGHT)
             .setShowTitle(true)
             .setUrlBarHidingEnabled(true)
             .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
-            .setStartAnimations(this, android.R.anim.fade_in, android.R.anim.fade_out)
-            .setExitAnimations(this, android.R.anim.fade_in, android.R.anim.fade_out)
             .build()
         try {
-            // Navegador que sabe abrir pestañas integradas (Chrome, Edge, Samsung…); si no hay, el navegador normal
             val paquete = CustomTabsClient.getPackageName(this, null)
             if (paquete != null) {
                 pestana.intent.setPackage(paquete)
@@ -170,6 +184,10 @@ class MainActivity : AppCompatActivity() {
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(this, "Instale Google Chrome para abrir Expedientes", Toast.LENGTH_LONG).show()
         }
+    }
+
+    companion object {
+        const val PAGINA = "https://kevinporsv.github.io/expedientes/"
     }
 
     /* ---------------- actualizaciones ---------------- */
